@@ -54,7 +54,7 @@ function drawEx() {
     }
     if (m.parts.length) box.append(list)
     const row = el('p', 'zones', el('span', 'zones-label', m.zones.length ? t.ex.zones : t.ex.none))
-    const asked = new Set(m.parts.filter((p) => p.kind === 'group').map((p) => GROUPS[p.code]))
+    const asked = new Set(m.parts.filter((p) => p.kind === 'group' && !p.associated).map((p) => GROUPS[p.code]))
     for (const a of ['G', 'D']) if (m.zones.length && (asked.has(a) || m.zones.some((z) => ZONES[a].includes(z)))) for (const z of ZONES[a]) {
       const yes = m.zones.includes(z)
       const chip = el('span', yes ? 'zone yes' : 'zone no', yes ? '✓ ' : '✕ ', z)

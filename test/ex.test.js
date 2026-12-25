@@ -82,3 +82,61 @@ test('text that is not a marking', () => {
   one('II 2G IIC T4 Gb', [], ['noEx'])
   assert.deepEqual(decodeEx('  '), [])
 })
+
+test('a bracketed group belongs to the other device', () => {
+  one('Ex ib [ia IIIC Da] IIC T4 Gb', GAS.slice(1), ['associatedPart'])
+})
+
+test('a category without G or D still limits the level', () => {
+  one('II 3 Ex ia IIC T4 Ga', GAS.slice(2), ['levelConflict'])
+})
+
+test('a type for gas and a type for dust each give their own level', () => {
+  one('Ex db tb IIC/IIIC T4 T135°C', [...GAS.slice(1), ...DUST.slice(1)], ['inferred'])
+  one('Ex h tb IIC/IIIC T4 T135°C', [], ['levelNotStated'])
+})
+
+test('an EPL below the protection type is normal, not a conflict', () => {
+  one('II 2G Ex ia IIC T4 Gb', GAS.slice(1))
+})
+
+test('one ATEX category for separate gas and dust markings', () => {
+  for (const atex of ['II 2GD', 'II 2G/D', 'II 2G II 2D']) {
+    const [gas, dust] = decodeEx(`${atex} Ex db IIC T4 Gb Ex tb IIIC T135°C Db`)
+    assert.deepEqual([gas.zones, gas.warnings], [GAS.slice(1), []], atex)
+    assert.deepEqual([dust.zones, dust.warnings], [DUST.slice(1), []], atex)
+  }
+  const [gas, dust] = decodeEx('II 3GD Ex db IIC T4 Gb Ex tb IIIC T135°C Db')
+  assert.deepEqual([gas.zones, dust.zones], [GAS.slice(2), DUST.slice(2)])
+  const wrong = decodeEx('II 2D Ex db IIC T4 Gb Ex tb IIIC T135°C Db')
+  assert.ok(wrong[0].warnings.includes('atmosphereConflict'))
+  one('II 2GD Ex db IIC T4 Gb', [], ['atmosphereConflict'])
+})
+
+test('U and X at the end cover the whole plate', () => {
+  const u = decodeEx('Ex db IIC T4 Gb Ex tb IIIC T135°C Db U')
+  assert.deepEqual(
+    u.map((m) => m.zones),
+    [[], []],
+  )
+  const x = decodeEx('Ex db IIC T4 Gb Ex tb IIIC T135°C Db X')
+  assert.ok(x.every((m) => m.warnings.includes('specialConditions')))
+})
+
+test('an ambient range stays with the marking it is written in', () => {
+  const ranges = (text) =>
+    decodeEx(text).map((m) => m.parts.filter((p) => p.kind === 'ambient').map((p) => p.code))
+  assert.deepEqual(ranges('Ex db IIC T4 Gb -20°C ≤ Ta ≤ +40°C Ex tb IIIC T135°C Db'), [
+    ['-20°C ≤ Ta ≤ +40°C'],
+    [],
+  ])
+  assert.deepEqual(
+    ranges('Ex db IIC T4 Gb -20°C ≤ Ta ≤ +40°C Ex tb IIIC T135°C Db -20°C ≤ Ta ≤ +60°C'),
+    [['-20°C ≤ Ta ≤ +40°C'], ['-20°C ≤ Ta ≤ +60°C']],
+  )
+  assert.deepEqual(decodeEx('-20°C ≤ Ta ≤ +40°C'), [])
+})
+
+test('names every object has are just unknown text', () => {
+  for (const word of ['__proto__', 'constructor', 'toString']) one(word, [], ['unknown', 'noEx'])
+})

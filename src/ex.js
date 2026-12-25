@@ -39,7 +39,13 @@ const EPL = {
 
 export const ZONES = { G: ['Zone 0', 'Zone 1', 'Zone 2'], D: ['Zone 20', 'Zone 21', 'Zone 22'] }
 
+/** Own codes only: "constructor" is in every object, but it is not an Ex code. */
+const has = (table, code) => Object.hasOwn(table, code)
+
 const CATEGORY = /^(?:[123](?:\/[123])?)(?:G\/D|GD|G|D)?$/
+
+/** Stands in the text for an ambient range, followed by its number in the list. */
+const AMBIENT = '\uE000'
 
 function tokenize(text) {
   return text
@@ -59,13 +65,13 @@ const newMarking = () => ({ parts: [], protections: [], groups: [], epls: [], ca
 
 /** Old plates join codes: "Ex de IIC" means d and e. */
 function splitProtection(token) {
-  if (token in PROTECTION) return [token]
+  if (has(PROTECTION, token)) return [token]
   if (/^[demoq]{2,4}$/.test(token) && new Set(token).size === token.length) return [...token]
   const parts = token.split(/[/+]/)
-  return parts.length > 1 && parts.every((p) => p in PROTECTION) ? parts : null
+  return parts.length > 1 && parts.every((p) => has(PROTECTION, p)) ? parts : null
 }
 
-function read(tokens) {
+function read(tokens, ambients) {
   const markings = []
   let m = newMarking()
   let square = false
@@ -76,6 +82,10 @@ function read(tokens) {
     if (t === '[') { square = true; continue }
     if (t === ']') { square = false; continue }
     if (t === '(' || t === ')') continue
+    if (t[0] === AMBIENT && has(ambients, t.slice(1))) {
+      m.parts.push({ code: ambients[+t.slice(1)], kind: 'ambient' })
+      continue
+    }
 
     if (/^(E|A)?Ex$/.test(t)) {
       if (!square && m.ex) next()
@@ -111,16 +121,16 @@ function read(tokens) {
       }
     }
 
-    if (t in GROUPS || (t.includes('/') && t.split('/').every((g) => g in GROUPS))) {
+    if (has(GROUPS, t) || (t.includes('/') && t.split('/').every((g) => has(GROUPS, g)))) {
       for (const g of t.split('/')) {
-        m.groups.push(g)
-        m.parts.push({ code: g, kind: 'group' })
+        if (!square) m.groups.push(g)
+        m.parts.push({ code: g, kind: 'group', associated: square })
       }
       continue
     }
 
     const range = t.match(/^(T[1-6])\.\.\.(T[1-6])$/)
-    if (range || t in TEMPERATURE) {
+    if (range || has(TEMPERATURE, t)) {
       const max = Math.max(...(range ? range.slice(1) : [t]).map((c) => TEMPERATURE[c]))
       m.temps.push(max)
       m.parts.push({ code: t, kind: range ? 'tempRange' : 'temp', celsius: max })
@@ -134,7 +144,7 @@ function read(tokens) {
     }
 
     const epls = t.split('/')
-    if (epls.every((e) => e in EPL)) {
+    if (epls.every((e) => has(EPL, e))) {
       if (!square) {
         m.epls.push(...epls)
         if (epls.length > 1 && EPL[epls[0]][0] === EPL[epls[1]][0]) m.flags.add('boundary')
@@ -160,6 +170,35 @@ function read(tokens) {
     m.unknown.push(t)
   }
   if (m.ex || m.parts.length || m.unknown.length || !markings.length) markings.push(m)
+  return markings
+}
+
+/**
+ * A plate has one certificate, so "U" or "X" at its end covers every marking on it, and one ATEX
+ * category such as "II 2GD" can stand before separate gas and dust markings.
+ */
+function share(markings) {
+  for (const flag of ['component', 'specialConditions'])
+    if (markings.some((m) => m.flags.has(flag))) for (const m of markings) m.flags.add(flag)
+
+  const atmosphereOf = (m) =>
+    new Set([...m.groups.map((g) => GROUPS[g]), ...m.epls.map((e) => EPL[e][0])])
+  for (let i = 0; i < markings.length; i++) {
+    const stated = markings[i].categories
+    let end = i + 1
+    while (end < markings.length && !markings[end].categories.length) end++
+    if (!stated.length || end === i + 1) continue
+    for (const m of markings.slice(i, end)) {
+      const [a, other] = atmosphereOf(m)
+      if (!a || other) continue
+      const mine = stated
+        .filter((c) => c.includes(a) || !/[GDM]/.test(c))
+        .map((c) => c.replace(/[GD/]+$/, a))
+      // No category for this atmosphere: leave the marking as written, so the conflict is reported.
+      if (mine.length) m.categories = mine
+    }
+    i = end - 1
+  }
   return markings
 }
 
@@ -192,10 +231,11 @@ function judge(m) {
   for (const a of ['G', 'D']) {
     if (!atmospheres.has(a)) continue
     const epl = m.epls.filter((e) => EPL[e][0] === a).map((e) => EPL[e][1])
-    const category = m.categories.filter((c) => c.includes(a)).flatMap((c) => c.match(/[123]/g).map((n) => +n - 1))
+    const category = m.categories.filter((c) => c.includes(a) || !/[GDM]/.test(c)).flatMap((c) => c.match(/[123]/g).map((n) => +n - 1))
     if (category.length && m.categories.some((c) => c.includes('/') && /\d\/\d/.test(c))) warnings.add('boundary')
 
     const known = m.protections.map((p) => PROTECTION[p][a])
+    const noLevel = m.protections.some((p) => !Object.keys(PROTECTION[p]).length)
     const wrongAtmosphere = m.protections.some((p) => Object.keys(PROTECTION[p]).length && PROTECTION[p][a] === undefined)
     // Codes for the other atmosphere are normal on a plate that covers gas and dust together.
     const own = known.filter((l) => l !== undefined)
@@ -204,7 +244,7 @@ function judge(m) {
     const stated = [...epl, ...category]
     const fromCodes = own.length ? Math.max(...own) : undefined
     if (!stated.length) {
-      if (fromCodes === undefined || own.length < known.length || m.unknown.length) { warnings.add('levelNotStated'); continue }
+      if (fromCodes === undefined || noLevel || m.unknown.length) { warnings.add('levelNotStated'); continue }
       warnings.add('inferred')
       levels[a] = fromCodes
     } else {
@@ -224,13 +264,8 @@ function judge(m) {
  * "Db" is a dust protection level.
  */
 export function decodeEx(text) {
-  let ambient = ''
-  const rest = text.replace(/\(?\s*(?:[-−+]?\d+\s*°?\s*C?\s*(?:≤|<=|<)\s*T\s*a(?:mb)?\s*(?:≤|<=|<)\s*[-−+]?\d+\s*°?\s*C|T\s*a(?:mb)?\s*[:=]?\s*[-−+]?\d+\s*°?\s*C?\s*(?:to|\.{2,3}|…)\s*[-−+]?\d+\s*°?\s*C)\s*\)?/, (hit) => {
-    ambient = hit.replace(/^[\s(]+|[\s)]+$/g, '')
-    return ' '
-  })
-  if (!rest.trim()) return []
-  const markings = read(tokenize(rest)).map(judge)
-  if (ambient) markings.at(-1).parts.push({ code: ambient, kind: 'ambient' })
-  return markings
+  const ambients = []
+  const rest = text.replace(/\(?\s*(?:[-−+]?\d+\s*°?\s*C?\s*(?:≤|<=|<)\s*T\s*a(?:mb)?\s*(?:≤|<=|<)\s*[-−+]?\d+\s*°?\s*C|T\s*a(?:mb)?\s*[:=]?\s*[-−+]?\d+\s*°?\s*C?\s*(?:to|\.{2,3}|…)\s*[-−+]?\d+\s*°?\s*C)\s*\)?/g, (hit) => ` ${AMBIENT}${ambients.push(hit.replace(/^[\s(]+|[\s)]+$/g, '')) - 1} `)
+  if (!rest.replace(/\uE000\d+/g, '').trim()) return []
+  return share(read(tokenize(rest), ambients)).map(judge)
 }
