@@ -87,10 +87,10 @@ function read(tokens, ambients) {
       continue
     }
 
-    if (/^(E|A)?Ex$/.test(t)) {
+    if (/^[EA]?Ex$/i.test(t)) {
       if (!square && m.ex) next()
       m.ex = true
-      if (t === 'EEx') m.flags.add('oldMarking')
+      if (/^EEx$/i.test(t)) m.flags.add('oldMarking')
       continue
     }
 
@@ -132,14 +132,14 @@ function read(tokens, ambients) {
     const range = t.match(/^(T[1-6])\.\.\.(T[1-6])$/)
     if (range || has(TEMPERATURE, t)) {
       const max = Math.max(...(range ? range.slice(1) : [t]).map((c) => TEMPERATURE[c]))
-      m.temps.push(max)
-      m.parts.push({ code: t, kind: range ? 'tempRange' : 'temp', celsius: max })
+      if (!square) m.temps.push(max)
+      m.parts.push({ code: t, kind: range ? 'tempRange' : 'temp', celsius: max, associated: square })
       continue
     }
     const surface = t.match(/^T(\d{2,3})°C$/)
     if (surface) {
-      m.temps.push(+surface[1])
-      m.parts.push({ code: t, kind: 'surface', celsius: +surface[1] })
+      if (!square) m.temps.push(+surface[1])
+      m.parts.push({ code: t, kind: 'surface', celsius: +surface[1], associated: square })
       continue
     }
 
@@ -190,12 +190,11 @@ function share(markings) {
     if (!stated.length || end === i + 1) continue
     for (const m of markings.slice(i, end)) {
       const [a, other] = atmosphereOf(m)
-      if (!a || other) continue
       const mine = stated
-        .filter((c) => c.includes(a) || !/[GDM]/.test(c))
+        .filter((c) => (a && c.includes(a)) || !/[GDM]/.test(c))
         .map((c) => c.replace(/[GD/]+$/, a))
-      // No category for this atmosphere: leave the marking as written, so the conflict is reported.
-      if (mine.length) m.categories = mine
+      // Gas and dust in one marking, or no category that fits: keep them all, so a conflict shows.
+      m.categories = a && !other && mine.length ? mine : stated
     }
     i = end - 1
   }

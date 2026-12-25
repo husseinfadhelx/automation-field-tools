@@ -140,3 +140,19 @@ test('an ambient range stays with the marking it is written in', () => {
 test('names every object has are just unknown text', () => {
   for (const word of ['__proto__', 'constructor', 'toString']) one(word, [], ['unknown', 'noEx'])
 })
+
+test('a shared ATEX category that does not fit is reported on every marking', () => {
+  const dust = decodeEx('II 2G Ex db IIC T4 Gb Ex tb IIIC T135°C Db')[1]
+  assert.deepEqual([dust.zones, dust.warnings], [[], ['atmosphereConflict']])
+  const both = decodeEx('II 3G Ex db IIC T4 Gb Ex ia IIC/IIIC T4 Ga/Da')[1]
+  assert.deepEqual([both.zones, both.warnings], [[], ['atmosphereConflict']])
+})
+
+test('a temperature in brackets is not the temperature of the host', () => {
+  one('Ex ib [ia IIC T4 Ga] IIIC Db', DUST.slice(1), ['associatedPart', 'noTemperature'])
+})
+
+test('Ex in capitals or small letters is accepted', () => {
+  one('EX db IIC T4 Gb', GAS.slice(1))
+  one('ex db IIC T4 Gb', GAS.slice(1))
+})
