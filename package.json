@@ -1,0 +1,14 @@
+{
+  "name": "automation-field-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "4-20 mA loop, Modbus RTU and Ex marking tools for instrument engineers, in one offline page. Arabic and English",
+  "license": "MIT",
+  "author": "Hussein Fadhel Al-Ali (https://husseinfadhel.com)",
+  "homepage": "https://husseinfadhel.com/en/workshop",
+  "repository": { "type": "git", "url": "git+https://github.com/husseinfadhelx/automation-field-tools.git" },
+  "type": "module",
+  "exports": "./src/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "node build.mjs", "test": "node --test" }
+}

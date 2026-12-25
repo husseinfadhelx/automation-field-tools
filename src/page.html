@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أدوات أجهزة القياس</title>
+<meta name="description" content="4-20 mA loop, Modbus RTU and Ex marking tools for instrument engineers. Arabic and English, works offline.">
+<style>
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-arabic-core-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-arabic-core-600-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:PlexMono;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:#f3f4f1;--panel:#fff;--ink:#1a1f1e;--mute:#5a6462;--line:#d3d8d4;--accent:#8f5a00;--good:#1c6b3f;--good-bg:#e2f1e7;--bad:#a32a1c;--plate:#e4e7e3;--mono:PlexMono,ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#121615;--panel:#1b2120;--ink:#e8ece9;--mute:#9aa6a2;--line:#333c3a;--accent:#f0b040;--good:#7ed3a0;--good-bg:#1a3326;--bad:#ff9d8c;--plate:#262e2c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Plex,system-ui,sans-serif}
+header,main,footer{max-inline-size:68rem;margin-inline:auto;padding-inline:clamp(1rem,4vw,2rem)}
+header{padding-block:1.75rem 1rem;display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;align-items:start}
+h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.3;margin:0;font-weight:600}
+header p{margin:0;color:var(--mute);max-inline-size:60ch}
+nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;margin-block-start:.75rem}
+a{color:var(--accent);text-underline-offset:.25em}
+nav a{padding-block:.5rem}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(1rem,3vw,1.75rem);margin-block-end:1.25rem;scroll-margin-block-start:1rem}
+h2{font-size:1.3rem;margin:0 0 1rem;font-weight:600}
+h3{font-size:1rem;margin:0 0 .75rem;font-weight:600}
+label{display:block;color:var(--mute);font-size:.9rem;margin-block-end:.25rem}
+input{inline-size:100%;min-block-size:2.75rem;padding:.4rem .7rem;border:1px solid var(--mute);border-radius:4px;background:var(--bg);color:var(--ink);font:400 1rem/1.4 var(--mono);direction:ltr;text-align:left}
+#ex-in{font-size:clamp(1rem,3.4vw,1.35rem);min-block-size:3.4rem;background:var(--plate)}
+button{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;min-block-size:2.75rem;padding:.3rem .8rem;cursor:pointer}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.examples{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.75rem 1.25rem}
+.examples button{font:400 .85rem/1.4 var(--mono);direction:ltr}
+.code,.num,table{font-family:var(--mono)}
+.marking+.marking{border-block-start:1px solid var(--line);margin-block-start:1.25rem;padding-block-start:1.25rem}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:1rem 1.5rem;margin:0}
+.part{display:grid;grid-template-columns:minmax(3.2rem,auto) 1fr;gap:.75rem;align-items:start}
+.part dt .code{display:inline-block;background:var(--plate);border-radius:3px;padding:.1rem .5rem;font-size:1.05rem}
+.part dd{margin:0;min-inline-size:0}
+.part dd span{display:block}
+.kind,.note{color:var(--mute);font-size:.85rem}
+.zones{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:1.25rem 0}
+.zones-label{font-weight:600;margin-inline-end:.5rem}
+.zone{border:1px solid var(--line);border-radius:3px;padding:.2rem .6rem;font-size:.9rem}
+.zone.yes{background:var(--good-bg);color:var(--good);border-color:currentColor;font-weight:600}
+.zone.no{color:var(--mute)}
+.warnings{margin:1rem 0 0;padding-inline-start:1.2rem}
+.warnings li+li{margin-block-start:.35rem}
+.warnings li::marker{color:var(--accent)}
+.disclaimer{border-block-start:1px solid var(--line);margin:1.25rem 0 0;padding-block-start:1rem;color:var(--mute);font-size:.9rem;max-inline-size:75ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:2rem}
+.two>div{min-inline-size:0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.75rem;align-items:end}
+.big{font:400 1.75rem/1.3 var(--mono);margin:1rem 0 .35rem;direction:ltr;text-align:start;unicode-bidi:isolate;overflow-wrap:anywhere}
+html[dir=rtl] .big{text-align:right}
+.bar{block-size:8px;background:var(--plate);border-radius:4px;overflow:hidden;direction:ltr}
+.bar i{display:block;block-size:100%;background:var(--accent)}
+.state{margin:.6rem 0 0}
+.state.good{color:var(--good)}
+.state.bad{color:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:1rem 0 0}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;direction:ltr}
+table{border-collapse:collapse;inline-size:100%;font-size:.9rem;margin-block-start:.75rem}
+th,td{text-align:left;padding:.4rem .6rem .4rem 0;border-block-end:1px solid var(--line);white-space:nowrap;font-weight:400}
+thead th,tbody th{color:var(--mute)}
+th[data-t]{font-family:Plex,system-ui,sans-serif}
+.gap{margin-block-start:1.75rem}
+footer{padding-block:.5rem 2rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <button id="lang" type="button" data-t="other"></button>
+  <p data-t="lead"></p>
+  <nav id="nav"><a href="#ex" data-t="ex.title"></a><a href="#loop" data-t="loop.title"></a><a href="#modbus" data-t="modbus.title"></a></nav>
+</header>
+<main>
+  <section id="ex">
+    <h2 data-t="ex.title"></h2>
+    <label for="ex-in" data-t="ex.input"></label>
+    <input id="ex-in" value="II 2G Ex db eb IIC T4 Gb" spellcheck="false" autocomplete="off" autocapitalize="off">
+    <div class="examples">
+      <button type="button" data-ex="Ex ia IIC T6 Ga">Ex ia IIC T6 Ga</button>
+      <button type="button" data-ex="Ex tb IIIC T135°C Db">Ex tb IIIC T135°C Db</button>
+      <button type="button" data-ex="II (1) G [Ex ia Ga] IIC">II (1) G [Ex ia Ga] IIC</button>
+      <button type="button" data-ex="II 2G Ex db IIC T6...T4 Gb II 2D Ex tb IIIC T85°C Db">II 2G … II 2D …</button>
+      <button type="button" data-ex="Ex d IIB T3">Ex d IIB T3</button>
+    </div>
+    <div id="ex-out" aria-live="polite"></div>
+    <p class="disclaimer" data-t="ex.note"></p>
+  </section>
+
+  <section id="loop">
+    <h2 data-t="loop.title"></h2>
+    <div class="two">
+      <div>
+        <h3 data-t="loop.scale"></h3>
+        <div class="fields">
+          <div><label for="l-ma" data-t="loop.mA"></label><input id="l-ma" value="12" inputmode="decimal"></div>
+          <div><label for="l-lrv" data-t="loop.lrv"></label><input id="l-lrv" value="0"></div>
+          <div><label for="l-urv" data-t="loop.urv"></label><input id="l-urv" value="10"></div>
+          <div><label for="l-unit" data-t="loop.unit"></label><input id="l-unit" value="bar"></div>
+        </div>
+        <p class="big" id="l-pv" aria-live="polite"></p>
+        <div class="bar"><i id="l-bar"></i></div>
+        <p class="state"><span class="num" id="l-pct" dir="ltr"></span> <span data-t="loop.span"></span></p>
+        <p id="l-state"></p>
+      </div>
+      <div>
+        <h3 data-t="loop.budget"></h3>
+        <div class="fields">
+          <div><label for="l-vs" data-t="loop.vs"></label><input id="l-vs" value="24" inputmode="decimal"></div>
+          <div><label for="l-lift" data-t="loop.lift"></label><input id="l-lift" value="10.5" inputmode="decimal"></div>
+          <div><label for="l-rl" data-t="loop.rl"></label><input id="l-rl" value="250" inputmode="decimal"></div>
+          <div><label for="l-rc" data-t="loop.rc"></label><input id="l-rc" value="40" inputmode="decimal"></div>
+          <div><label for="l-vb" data-t="loop.vb"></label><input id="l-vb" value="0" inputmode="decimal"></div>
+        </div>
+        <dl class="kv">
+          <dt data-t="loop.vTx"></dt><dd><bdi class="num" id="l-vtx" dir="ltr"></bdi></dd>
+          <dt data-t="loop.maxR"></dt><dd><bdi class="num" id="l-maxr" dir="ltr"></bdi></dd>
+        </dl>
+        <p id="l-ok" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="modbus">
+    <h2 data-t="modbus.title"></h2>
+    <div class="two">
+      <div>
+        <h3 data-t="modbus.frame"></h3>
+        <label for="m-frame" data-t="modbus.frameIn"></label>
+        <input id="m-frame" value="01 03 00 00 00 0A" spellcheck="false" autocomplete="off">
+        <p id="m-say" aria-live="polite"></p>
+        <dl class="kv">
+          <dt data-t="modbus.full"></dt><dd><bdi class="num" id="m-full" dir="ltr"></bdi></dd>
+          <dt data-t="modbus.fn"></dt><dd><bdi id="m-fn"></bdi></dd>
+        </dl>
+      </div>
+      <div>
+        <h3 data-t="modbus.regs"></h3>
+        <label for="m-regs" data-t="modbus.regsIn"></label>
+        <input id="m-regs" value="4148 F5C3" spellcheck="false" autocomplete="off">
+        <p class="state bad" id="m-regs-say" aria-live="polite"></p>
+        <div class="scroll"><table><thead><tr><th data-t="modbus.order"></th><th>Float32</th><th>Int32</th><th>UInt32</th></tr></thead><tbody id="m-rows"></tbody></table></div>
+        <h3 class="gap" data-t="modbus.encode"></h3>
+        <label for="m-value" data-t="modbus.value"></label>
+        <input id="m-value" value="12.56">
+        <div class="scroll"><table><tbody id="m-enc"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><span data-t="foot"></span><a id="site" href="https://husseinfadhel.com/ar/workshop" data-t="site"></a><a href="https://github.com/husseinfadhelx/automation-field-tools" data-t="code"></a></footer>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>

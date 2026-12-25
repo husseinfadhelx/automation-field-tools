@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أدوات أجهزة القياس</title>
+<meta name="description" content="4-20 mA loop, Modbus RTU and Ex marking tools for instrument engineers. Arabic and English, works offline.">
+<style>
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-arabic-core-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-arabic-core-600-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:PlexMono;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:#f3f4f1;--panel:#fff;--ink:#1a1f1e;--mute:#5a6462;--line:#d3d8d4;--accent:#8f5a00;--good:#1c6b3f;--good-bg:#e2f1e7;--bad:#a32a1c;--plate:#e4e7e3;--mono:PlexMono,ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#121615;--panel:#1b2120;--ink:#e8ece9;--mute:#9aa6a2;--line:#333c3a;--accent:#f0b040;--good:#7ed3a0;--good-bg:#1a3326;--bad:#ff9d8c;--plate:#262e2c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Plex,system-ui,sans-serif}
+header,main,footer{max-inline-size:68rem;margin-inline:auto;padding-inline:clamp(1rem,4vw,2rem)}
+header{padding-block:1.75rem 1rem;display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;align-items:start}
+h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.3;margin:0;font-weight:600}
+header p{margin:0;color:var(--mute);max-inline-size:60ch}
+nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;margin-block-start:.75rem}
+a{color:var(--accent);text-underline-offset:.25em}
+nav a{padding-block:.5rem}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(1rem,3vw,1.75rem);margin-block-end:1.25rem;scroll-margin-block-start:1rem}
+h2{font-size:1.3rem;margin:0 0 1rem;font-weight:600}
+h3{font-size:1rem;margin:0 0 .75rem;font-weight:600}
+label{display:block;color:var(--mute);font-size:.9rem;margin-block-end:.25rem}
+input{inline-size:100%;min-block-size:2.75rem;padding:.4rem .7rem;border:1px solid var(--mute);border-radius:4px;background:var(--bg);color:var(--ink);font:400 1rem/1.4 var(--mono);direction:ltr;text-align:left}
+#ex-in{font-size:clamp(1rem,3.4vw,1.35rem);min-block-size:3.4rem;background:var(--plate)}
+button{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;min-block-size:2.75rem;padding:.3rem .8rem;cursor:pointer}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.examples{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.75rem 1.25rem}
+.examples button{font:400 .85rem/1.4 var(--mono);direction:ltr}
+.code,.num,table{font-family:var(--mono)}
+.marking+.marking{border-block-start:1px solid var(--line);margin-block-start:1.25rem;padding-block-start:1.25rem}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:1rem 1.5rem;margin:0}
+.part{display:grid;grid-template-columns:minmax(3.2rem,auto) 1fr;gap:.75rem;align-items:start}
+.part dt .code{display:inline-block;background:var(--plate);border-radius:3px;padding:.1rem .5rem;font-size:1.05rem}
+.part dd{margin:0;min-inline-size:0}
+.part dd span{display:block}
+.kind,.note{color:var(--mute);font-size:.85rem}
+.zones{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:1.25rem 0}
+.zones-label{font-weight:600;margin-inline-end:.5rem}
+.zone{border:1px solid var(--line);border-radius:3px;padding:.2rem .6rem;font-size:.9rem}
+.zone.yes{background:var(--good-bg);color:var(--good);border-color:currentColor;font-weight:600}
+.zone.no{color:var(--mute)}
+.warnings{margin:1rem 0 0;padding-inline-start:1.2rem}
+.warnings li+li{margin-block-start:.35rem}
+.warnings li::marker{color:var(--accent)}
+.disclaimer{border-block-start:1px solid var(--line);margin:1.25rem 0 0;padding-block-start:1rem;color:var(--mute);font-size:.9rem;max-inline-size:75ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:2rem}
+.two>div{min-inline-size:0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.75rem;align-items:end}
+.big{font:400 1.75rem/1.3 var(--mono);margin:1rem 0 .35rem;direction:ltr;text-align:start;unicode-bidi:isolate;overflow-wrap:anywhere}
+html[dir=rtl] .big{text-align:right}
+.bar{block-size:8px;background:var(--plate);border-radius:4px;overflow:hidden;direction:ltr}
+.bar i{display:block;block-size:100%;background:var(--accent)}
+.state{margin:.6rem 0 0}
+.state.good{color:var(--good)}
+.state.bad{color:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:1rem 0 0}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;direction:ltr}
+table{border-collapse:collapse;inline-size:100%;font-size:.9rem;margin-block-start:.75rem}
+th,td{text-align:left;padding:.4rem .6rem .4rem 0;border-block-end:1px solid var(--line);white-space:nowrap;font-weight:400}
+thead th,tbody th{color:var(--mute)}
+th[data-t]{font-family:Plex,system-ui,sans-serif}
+.gap{margin-block-start:1.75rem}
+footer{padding-block:.5rem 2rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <button id="lang" type="button" data-t="other"></button>
+  <p data-t="lead"></p>
+  <nav id="nav"><a href="#ex" data-t="ex.title"></a><a href="#loop" data-t="loop.title"></a><a href="#modbus" data-t="modbus.title"></a></nav>
+</header>
+<main>
+  <section id="ex">
+    <h2 data-t="ex.title"></h2>
+    <label for="ex-in" data-t="ex.input"></label>
+    <input id="ex-in" value="II 2G Ex db eb IIC T4 Gb" spellcheck="false" autocomplete="off" autocapitalize="off">
+    <div class="examples">
+      <button type="button" data-ex="Ex ia IIC T6 Ga">Ex ia IIC T6 Ga</button>
+      <button type="button" data-ex="Ex tb IIIC T135°C Db">Ex tb IIIC T135°C Db</button>
+      <button type="button" data-ex="II (1) G [Ex ia Ga] IIC">II (1) G [Ex ia Ga] IIC</button>
+      <button type="button" data-ex="II 2G Ex db IIC T6...T4 Gb II 2D Ex tb IIIC T85°C Db">II 2G … II 2D …</button>
+      <button type="button" data-ex="Ex d IIB T3">Ex d IIB T3</button>
+    </div>
+    <div id="ex-out" aria-live="polite"></div>
+    <p class="disclaimer" data-t="ex.note"></p>
+  </section>
+
+  <section id="loop">
+    <h2 data-t="loop.title"></h2>
+    <div class="two">
+      <div>
+        <h3 data-t="loop.scale"></h3>
+        <div class="fields">
+          <div><label for="l-ma" data-t="loop.mA"></label><input id="l-ma" value="12" inputmode="decimal"></div>
+          <div><label for="l-lrv" data-t="loop.lrv"></label><input id="l-lrv" value="0"></div>
+          <div><label for="l-urv" data-t="loop.urv"></label><input id="l-urv" value="10"></div>
+          <div><label for="l-unit" data-t="loop.unit"></label><input id="l-unit" value="bar"></div>
+        </div>
+        <p class="big" id="l-pv" aria-live="polite"></p>
+        <div class="bar"><i id="l-bar"></i></div>
+        <p class="state"><span class="num" id="l-pct" dir="ltr"></span> <span data-t="loop.span"></span></p>
+        <p id="l-state"></p>
+      </div>
+      <div>
+        <h3 data-t="loop.budget"></h3>
+        <div class="fields">
+          <div><label for="l-vs" data-t="loop.vs"></label><input id="l-vs" value="24" inputmode="decimal"></div>
+          <div><label for="l-lift" data-t="loop.lift"></label><input id="l-lift" value="10.5" inputmode="decimal"></div>
+          <div><label for="l-rl" data-t="loop.rl"></label><input id="l-rl" value="250" inputmode="decimal"></div>
+          <div><label for="l-rc" data-t="loop.rc"></label><input id="l-rc" value="40" inputmode="decimal"></div>
+          <div><label for="l-vb" data-t="loop.vb"></label><input id="l-vb" value="0" inputmode="decimal"></div>
+        </div>
+        <dl class="kv">
+          <dt data-t="loop.vTx"></dt><dd><bdi class="num" id="l-vtx" dir="ltr"></bdi></dd>
+          <dt data-t="loop.maxR"></dt><dd><bdi class="num" id="l-maxr" dir="ltr"></bdi></dd>
+        </dl>
+        <p id="l-ok" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="modbus">
+    <h2 data-t="modbus.title"></h2>
+    <div class="two">
+      <div>
+        <h3 data-t="modbus.frame"></h3>
+        <label for="m-frame" data-t="modbus.frameIn"></label>
+        <input id="m-frame" value="01 03 00 00 00 0A" spellcheck="false" autocomplete="off">
+        <p id="m-say" aria-live="polite"></p>
+        <dl class="kv">
+          <dt data-t="modbus.full"></dt><dd><bdi class="num" id="m-full" dir="ltr"></bdi></dd>
+          <dt data-t="modbus.fn"></dt><dd><bdi id="m-fn"></bdi></dd>
+        </dl>
+      </div>
+      <div>
+        <h3 data-t="modbus.regs"></h3>
+        <label for="m-regs" data-t="modbus.regsIn"></label>
+        <input id="m-regs" value="4148 F5C3" spellcheck="false" autocomplete="off">
+        <p class="state bad" id="m-regs-say" aria-live="polite"></p>
+        <div class="scroll"><table><thead><tr><th data-t="modbus.order"></th><th>Float32</th><th>Int32</th><th>UInt32</th></tr></thead><tbody id="m-rows"></tbody></table></div>
+        <h3 class="gap" data-t="modbus.encode"></h3>
+        <label for="m-value" data-t="modbus.value"></label>
+        <input id="m-value" value="12.56">
+        <div class="scroll"><table><tbody id="m-enc"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><span data-t="foot"></span><a id="site" href="https://husseinfadhel.com/ar/workshop" data-t="site"></a><a href="https://github.com/husseinfadhelx/automation-field-tools" data-t="code"></a></footer>
+<script>
+;(() => {
+'use strict'
+/* ===== src/loop.js ===== */
+/** 4-20 mA maths. */
+
+/**
+ * NAMUR NE43 state of a current.
+ * 3.8 to 20.5 mA is the measuring range; 3.6 mA or less and 21 mA or more signal a failure.
+ * @returns {'ok' | 'under' | 'over' | 'fail'}
+ */
+function ne43(mA) {
+  return mA <= 3.6 || mA >= 21 ? 'fail' : mA < 3.8 ? 'under' : mA > 20.5 ? 'over' : 'ok'
+}
+
+/** Engineering value and percent of span for a current. */
+function scale(mA, lrv, urv) {
+  return { pv: lrv + ((urv - lrv) * (mA - 4)) / 16, pct: ((mA - 4) / 16) * 100 }
+}
+
+/** Current for an engineering value. NaN when the range has no span. */
+function toMilliamps(pv, lrv, urv) {
+  return urv === lrv ? NaN : 4 + (16 * (pv - lrv)) / (urv - lrv)
+}
+
+/**
+ * Loop voltage budget at 22 mA, the worst case.
+ * vs supply V, vb barrier drop V, rl load ohm, rc total cable ohm, lift transmitter lift-off V.
+ * maxR is the largest load + cable resistance the supply can drive.
+ */
+function loopBudget({ vs, vb = 0, rl = 0, rc = 0, lift }) {
+  const vTx = vs - vb - 0.022 * (rl + rc)
+  const maxR = Math.max(0, (vs - vb - lift) / 0.022)
+  return { vTx, maxR, ok: vTx >= lift }
+}
+
+/* ===== src/modbus.js ===== */
+/** Modbus RTU frame check and register decoding. */
+
+const FUNCTIONS = {
+  1: 'Read Coils',
+  2: 'Read Discrete Inputs',
+  3: 'Read Holding Registers',
+  4: 'Read Input Registers',
+  5: 'Write Single Coil',
+  6: 'Write Single Register',
+  15: 'Write Multiple Coils',
+  16: 'Write Multiple Registers',
+}
+
+/** Two hex digits, upper case. */
+const hex2 = (n) => n.toString(16).toUpperCase().padStart(2, '0')
+
+/**
+ * Bytes from hex text: "01 03 00 0A", "0x01,0x03", "0103000A" and "1 3 0 A" all work.
+ * Returns null when any part is not hex, so a typo is never dropped in silence.
+ */
+function parseHex(text) {
+  const bytes = []
+  for (const part of text.trim().split(/[\s,;:-]+/).filter(Boolean)) {
+    const digits = part.replace(/^0x/i, '')
+    if (!/^[0-9a-f]+$/i.test(digits) || (digits.length > 1 && digits.length % 2)) return null
+    if (digits.length === 1) bytes.push(parseInt(digits, 16))
+    else for (const pair of digits.match(/../g)) bytes.push(parseInt(pair, 16))
+  }
+  return bytes
+}
+
+/** CRC-16 for Modbus RTU: polynomial 0xA001, start value 0xFFFF. The low byte is sent first. */
+function crc16(bytes) {
+  let crc = 0xffff
+  for (const byte of bytes) {
+    crc ^= byte
+    for (let i = 0; i < 8; i++) crc = crc & 1 ? (crc >>> 1) ^ 0xa001 : crc >>> 1
+  }
+  return crc
+}
+
+/** The frame with its two CRC bytes added. */
+function appendCrc(bytes) {
+  const crc = crc16(bytes)
+  return [...bytes, crc & 0xff, crc >> 8]
+}
+
+/** True when the last two bytes are the right CRC for the bytes before them. */
+function checkCrc(frame) {
+  return frame.length >= 4 && crc16(frame) === 0
+}
+
+/** Position in the received bytes of each byte A, B, C, D. A is the most significant. */
+const ORDERS = {
+  ABCD: [0, 1, 2, 3],
+  CDAB: [2, 3, 0, 1],
+  BADC: [1, 0, 3, 2],
+  DCBA: [3, 2, 1, 0],
+}
+
+/** Two registers (4 bytes as received) read as Float32, Int32 and UInt32 in every order. */
+function decodeRegisters(bytes) {
+  if (!bytes || bytes.length !== 4) return null
+  return Object.entries(ORDERS).map(([order, at]) => {
+    const view = new DataView(Uint8Array.from(at, (i) => bytes[i]).buffer)
+    return { order, float32: view.getFloat32(0), int32: view.getInt32(0), uint32: view.getUint32(0) }
+  })
+}
+
+/** A Float32 value as the two registers a device would send, in every order. */
+function encodeFloat32(value) {
+  const view = new DataView(new ArrayBuffer(4))
+  view.setFloat32(0, value)
+  return Object.entries(ORDERS).map(([order, at]) => {
+    const [a, b, c, d] = at.map((i) => hex2(view.getUint8(i)))
+    return { order, registers: `${a}${b} ${c}${d}` }
+  })
+}
+
+/* ===== src/ex.js ===== */
+/**
+ * Reads ATEX / IECEx equipment markings such as "II 2G Ex db eb IIC T4 Gb".
+ *
+ * It explains a marking, it does not approve equipment. When a marking is incomplete or its parts
+ * disagree, the reader takes the weaker level or gives no zone at all, and says why in `warnings`.
+ */
+
+/** Protection level 0, 1 or 2 (a, b, c) for gas (G) and dust (D). No entry: that code gives none. */
+const level = (g, d) => ({ ...(g === undefined ? {} : { G: g }), ...(d === undefined ? {} : { D: d }) })
+
+const PROTECTION = {
+  d: level(1), da: level(0), db: level(1), dc: level(2),
+  e: level(1), eb: level(1), ec: level(2),
+  ia: level(0, 0), ib: level(1, 1), ic: level(2, 2),
+  m: level(1), ma: level(0, 0), mb: level(1, 1), mc: level(2, 2),
+  o: level(1), ob: level(1), oc: level(2),
+  q: level(1), qb: level(1),
+  px: level(1), py: level(1), pz: level(2),
+  pxb: level(1, 1), pyb: level(1, 1), pzc: level(2, 2),
+  n: level(2), nA: level(2), nC: level(2), nR: level(2), nL: level(2),
+  nAc: level(2), nCc: level(2), nRc: level(2),
+  ta: level(undefined, 0), tb: level(undefined, 1), tc: level(undefined, 2),
+  // The code alone does not fix the level for these: the EPL has to be on the plate.
+  p: {}, s: {}, sa: {}, sb: {}, sc: {}, h: {}, 'op is': {}, 'op pr': {}, 'op sh': {},
+}
+
+const GROUPS = {
+  I: 'M', II: 'G', IIA: 'G', IIB: 'G', 'IIB+H2': 'G', IIC: 'G', IIIA: 'D', IIIB: 'D', IIIC: 'D',
+}
+
+/** Highest surface temperature of each class, in °C. */
+const TEMPERATURE = { T1: 450, T2: 300, T3: 200, T4: 135, T5: 100, T6: 85 }
+
+const EPL = {
+  Ga: ['G', 0], Gb: ['G', 1], Gc: ['G', 2],
+  Da: ['D', 0], Db: ['D', 1], Dc: ['D', 2],
+  Ma: ['M', 0], Mb: ['M', 1],
+}
+
+const ZONES = { G: ['Zone 0', 'Zone 1', 'Zone 2'], D: ['Zone 20', 'Zone 21', 'Zone 22'] }
+
+const CATEGORY = /^(?:[123](?:\/[123])?)(?:G\/D|GD|G|D)?$/
+
+function tokenize(text) {
+  return text
+    .normalize('NFKC')
+    .replace(/[<>⟨⟩]/g, ' ')
+    .replace(/\u2212/g, '-')
+    // a temperature written with spaces, a class range, and IIB + H2 are one item each
+    .replace(/\bT\s*(\d{2,3})\s*°?\s*C\b/g, 'T$1°C')
+    .replace(/\b(T[1-6])\s*(?:\.{2,3}|-|–|\/|to)\s*(T[1-6])\b/g, '$1...$2')
+    .replace(/\bIIB\s*\+\s*H\s*2\b/g, 'IIB+H2')
+    .replace(/([[\]()])/g, ' $1 ')
+    .split(/[\s,;]+/)
+    .filter(Boolean)
+}
+
+const newMarking = () => ({ parts: [], protections: [], groups: [], epls: [], categories: [], temps: [], unknown: [], ex: false, associated: false, flags: new Set() })
+
+/** Old plates join codes: "Ex de IIC" means d and e. */
+function splitProtection(token) {
+  if (token in PROTECTION) return [token]
+  if (/^[demoq]{2,4}$/.test(token) && new Set(token).size === token.length) return [...token]
+  const parts = token.split(/[/+]/)
+  return parts.length > 1 && parts.every((p) => p in PROTECTION) ? parts : null
+}
+
+function read(tokens) {
+  const markings = []
+  let m = newMarking()
+  let square = false
+  const next = () => { markings.push(m); m = newMarking() }
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]
+    if (t === '[') { square = true; continue }
+    if (t === ']') { square = false; continue }
+    if (t === '(' || t === ')') continue
+
+    if (/^(E|A)?Ex$/.test(t)) {
+      if (!square && m.ex) next()
+      m.ex = true
+      if (t === 'EEx') m.flags.add('oldMarking')
+      continue
+    }
+
+    // ATEX part: "II 2G", "II 2 G", "II 1/2G", "II (1) 2G", "I M2"
+    if (!square && (t === 'I' || t === 'II')) {
+      const found = []
+      let j = i + 1
+      let round = false
+      for (; j < tokens.length; j++) {
+        const c = tokens[j]
+        if (c === '(') { round = true; continue }
+        if (c === ')') { round = false; continue }
+        if (t === 'I' ? /^M[12]$/.test(c) : CATEGORY.test(c)) found.push({ code: c, associated: round })
+        else if (found.length && /^(G|D|GD)$/.test(c)) for (const f of found) f.code += /[GD]$/.test(f.code) ? '' : c
+        else break
+      }
+      if (found.length) {
+        if (m.ex) next()
+        // "II (1) 2G": the letter after the second category belongs to both
+        const letter = (found.at(-1).code.match(/[GD/]+$/) || [''])[0]
+        for (const f of found) {
+          const code = /[GDM]/.test(f.code) ? f.code : f.code + letter
+          m.parts.push({ code: f.associated ? `${t} (${code})` : `${t} ${code}`, kind: 'atex', category: code, associated: f.associated })
+          if (!f.associated) m.categories.push(code)
+        }
+        i = j - 1
+        continue
+      }
+    }
+
+    if (t in GROUPS || (t.includes('/') && t.split('/').every((g) => g in GROUPS))) {
+      for (const g of t.split('/')) {
+        m.groups.push(g)
+        m.parts.push({ code: g, kind: 'group' })
+      }
+      continue
+    }
+
+    const range = t.match(/^(T[1-6])\.\.\.(T[1-6])$/)
+    if (range || t in TEMPERATURE) {
+      const max = Math.max(...(range ? range.slice(1) : [t]).map((c) => TEMPERATURE[c]))
+      m.temps.push(max)
+      m.parts.push({ code: t, kind: range ? 'tempRange' : 'temp', celsius: max })
+      continue
+    }
+    const surface = t.match(/^T(\d{2,3})°C$/)
+    if (surface) {
+      m.temps.push(+surface[1])
+      m.parts.push({ code: t, kind: 'surface', celsius: +surface[1] })
+      continue
+    }
+
+    const epls = t.split('/')
+    if (epls.every((e) => e in EPL)) {
+      if (!square) {
+        m.epls.push(...epls)
+        if (epls.length > 1 && EPL[epls[0]][0] === EPL[epls[1]][0]) m.flags.add('boundary')
+      }
+      m.parts.push({ code: t, kind: 'epl', epls, associated: square })
+      continue
+    }
+
+    const optical = t === 'op' && ['is', 'pr', 'sh'].includes(tokens[i + 1]) ? `op ${tokens[++i]}` : null
+    const codes = optical ? [optical] : splitProtection(t)
+    if (codes) {
+      for (const code of codes) {
+        if (square) m.associated = true
+        else m.protections.push(code)
+        m.parts.push({ code, kind: 'protection', associated: square })
+      }
+      continue
+    }
+
+    if (/^IP[0-9X]{2}[A-Z]*$/.test(t)) { m.parts.push({ code: t, kind: 'ip' }); continue }
+    if (t === 'X' || /\d{3,}X$/.test(t)) { m.flags.add('specialConditions'); continue }
+    if (t === 'U' || /\d{3,}U$/.test(t)) { m.flags.add('component'); continue }
+    m.unknown.push(t)
+  }
+  if (m.ex || m.parts.length || m.unknown.length || !markings.length) markings.push(m)
+  return markings
+}
+
+function judge(m) {
+  const warnings = new Set(m.flags)
+  const levels = {}
+  const withhold = (why) => { warnings.add(why); return finish([]) }
+  const finish = (zones) => ({ parts: m.parts, unknown: m.unknown, levels, zones, warnings: [...warnings] })
+
+  if (m.unknown.length) warnings.add('unknown')
+  if (!m.ex) return withhold('noEx')
+  if (warnings.has('component')) return finish([])
+  if (!m.protections.length) return withhold(m.associated ? 'associatedOnly' : 'noProtection')
+  if (m.associated) warnings.add('associatedPart')
+
+  const byGroup = new Set(m.groups.map((g) => GROUPS[g]))
+  const byEpl = new Set(m.epls.map((e) => EPL[e][0]))
+  const byCategory = new Set(m.categories.flatMap((c) => (c[0] === 'M' ? ['M'] : c.match(/[GD]/g) || [])))
+  if (!byGroup.size) warnings.add('noGroup')
+  if (!m.temps.length) warnings.add('noTemperature')
+
+  const atmospheres = byGroup.size ? byGroup : byEpl.size ? byEpl : byCategory
+  if (atmospheres.has('M')) warnings.add('mining')
+
+  // The group, the EPL and the category must talk about the same atmosphere.
+  for (const stated of [byEpl, byCategory])
+    if (stated.size && [...stated, ...atmospheres].some((a) => !(stated.has(a) && atmospheres.has(a)))) return withhold('atmosphereConflict')
+
+  const zones = []
+  for (const a of ['G', 'D']) {
+    if (!atmospheres.has(a)) continue
+    const epl = m.epls.filter((e) => EPL[e][0] === a).map((e) => EPL[e][1])
+    const category = m.categories.filter((c) => c.includes(a)).flatMap((c) => c.match(/[123]/g).map((n) => +n - 1))
+    if (category.length && m.categories.some((c) => c.includes('/') && /\d\/\d/.test(c))) warnings.add('boundary')
+
+    const known = m.protections.map((p) => PROTECTION[p][a])
+    const wrongAtmosphere = m.protections.some((p) => Object.keys(PROTECTION[p]).length && PROTECTION[p][a] === undefined)
+    // Codes for the other atmosphere are normal on a plate that covers gas and dust together.
+    const own = known.filter((l) => l !== undefined)
+    if (wrongAtmosphere && (atmospheres.size === 1 || !own.length)) { warnings.add('protectionConflict'); continue }
+
+    const stated = [...epl, ...category]
+    const fromCodes = own.length ? Math.max(...own) : undefined
+    if (!stated.length) {
+      if (fromCodes === undefined || own.length < known.length || m.unknown.length) { warnings.add('levelNotStated'); continue }
+      warnings.add('inferred')
+      levels[a] = fromCodes
+    } else {
+      const all = fromCodes === undefined ? stated : [...stated, fromCodes]
+      levels[a] = Math.max(...all)
+      const best = (list) => (list.length ? Math.max(...list) : levels[a])
+      if (best(epl) !== levels[a] || best(category) !== levels[a] || (fromCodes ?? 0) > Math.max(...stated)) warnings.add('levelConflict')
+    }
+    zones.push(...ZONES[a].slice(levels[a]))
+  }
+  return finish(zones)
+}
+
+/**
+ * Reads the text of a nameplate. One plate can hold several markings, for example one for gas and
+ * one for dust, so the result is a list. Codes are case-sensitive: "db" is a protection type and
+ * "Db" is a dust protection level.
+ */
+function decodeEx(text) {
+  let ambient = ''
+  const rest = text.replace(/\(?\s*(?:[-−+]?\d+\s*°?\s*C?\s*(?:≤|<=|<)\s*T\s*a(?:mb)?\s*(?:≤|<=|<)\s*[-−+]?\d+\s*°?\s*C|T\s*a(?:mb)?\s*[:=]?\s*[-−+]?\d+\s*°?\s*C?\s*(?:to|\.{2,3}|…)\s*[-−+]?\d+\s*°?\s*C)\s*\)?/, (hit) => {
+    ambient = hit.replace(/^[\s(]+|[\s)]+$/g, '')
+    return ' '
+  })
+  if (!rest.trim()) return []
+  const markings = read(tokenize(rest)).map(judge)
+  if (ambient) markings.at(-1).parts.push({ code: ambient, kind: 'ambient' })
+  return markings
+}
+
+/* ===== src/text.js ===== */
+/** Every word the page shows, in Arabic and English. */
+const FLAME = ['الانفجار يبقى داخل الغلاف ولا ينتقل إلى الخارج', 'An internal explosion stays inside the enclosure']
+const INCREASED = ['تصميم يمنع الشرر والحرارة الزائدة في التشغيل العادي', 'Built so that no sparks or excess heat occur in normal operation']
+const RESIN = ['المكونات مغمورة في مادة عازلة', 'Parts are embedded in compound']
+const PRESSURE = ['غاز حماية بضغط أعلى يمنع دخول الغاز القابل للاشتعال', 'Protective gas at overpressure keeps the explosive atmosphere out']
+const p = (ar, en, note) => ({ ar: [ar, note?.[0]], en: [en, note?.[1]] })
+
+const PROTECTION_TEXT = {
+  d: p('مقاوم للهب', 'Flameproof', FLAME), da: p('مقاوم للهب، مستوى a', 'Flameproof, level a', FLAME), db: p('مقاوم للهب، مستوى b', 'Flameproof, level b', FLAME), dc: p('مقاوم للهب، مستوى c', 'Flameproof, level c', FLAME),
+  e: p('أمان معزز', 'Increased safety', INCREASED), eb: p('أمان معزز، مستوى b', 'Increased safety, level b', INCREASED), ec: p('أمان معزز، مستوى c', 'Increased safety, level c', INCREASED),
+  ia: p('أمان ذاتي، مستوى a', 'Intrinsic safety, level a', ['طاقة الدائرة محدودة حتى مع عطلين', 'Circuit energy stays limited with two faults']),
+  ib: p('أمان ذاتي، مستوى b', 'Intrinsic safety, level b', ['طاقة الدائرة محدودة حتى مع عطل واحد', 'Circuit energy stays limited with one fault']),
+  ic: p('أمان ذاتي، مستوى c', 'Intrinsic safety, level c', ['طاقة الدائرة محدودة في التشغيل العادي', 'Circuit energy is limited in normal operation']),
+  m: p('تغليف بالراتنج', 'Encapsulation', RESIN), ma: p('تغليف بالراتنج، مستوى a', 'Encapsulation, level a', RESIN), mb: p('تغليف بالراتنج، مستوى b', 'Encapsulation, level b', RESIN), mc: p('تغليف بالراتنج، مستوى c', 'Encapsulation, level c', RESIN),
+  o: p('غمر بالسائل', 'Liquid immersion'), ob: p('غمر بالسائل، مستوى b', 'Liquid immersion, level b'), oc: p('غمر بالسائل، مستوى c', 'Liquid immersion, level c'),
+  q: p('تعبئة بالمسحوق', 'Powder filling'), qb: p('تعبئة بالمسحوق', 'Powder filling'),
+  p: p('ضغط داخلي', 'Pressurized enclosure', PRESSURE), px: p('ضغط داخلي px', 'Pressurized enclosure px', PRESSURE), py: p('ضغط داخلي py', 'Pressurized enclosure py', PRESSURE), pz: p('ضغط داخلي pz', 'Pressurized enclosure pz', PRESSURE),
+  pxb: p('ضغط داخلي pxb', 'Pressurized enclosure pxb', PRESSURE), pyb: p('ضغط داخلي pyb', 'Pressurized enclosure pyb', PRESSURE), pzc: p('ضغط داخلي pzc', 'Pressurized enclosure pzc', PRESSURE),
+  n: p('حماية نوع n', 'Type n'), nA: p('لا يولد شرراً (nA)', 'Non-sparking (nA)'), nC: p('تماسات محمية (nC)', 'Protected sparking contacts (nC)'), nR: p('تنفس محدود (nR)', 'Restricted breathing (nR)'), nL: p('طاقة محدودة (nL)', 'Energy limited (nL)'),
+  nAc: p('لا يولد شرراً (nA)', 'Non-sparking (nA)'), nCc: p('تماسات محمية (nC)', 'Protected sparking contacts (nC)'), nRc: p('تنفس محدود (nR)', 'Restricted breathing (nR)'),
+  ta: p('غلاف محكم ضد الغبار، مستوى a', 'Dust protection by enclosure, level a'), tb: p('غلاف محكم ضد الغبار، مستوى b', 'Dust protection by enclosure, level b'), tc: p('غلاف محكم ضد الغبار، مستوى c', 'Dust protection by enclosure, level c'),
+  s: p('حماية خاصة', 'Special protection'), sa: p('حماية خاصة، مستوى a', 'Special protection, level a'), sb: p('حماية خاصة، مستوى b', 'Special protection, level b'), sc: p('حماية خاصة، مستوى c', 'Special protection, level c'),
+  h: p('معدات غير كهربائية (ISO 80079-36)', 'Non-electrical equipment (ISO 80079-36)'),
+  'op is': p('إشعاع بصري آمن ذاتياً', 'Optical radiation, inherently safe'), 'op pr': p('إشعاع بصري محمي', 'Optical radiation, protected'), 'op sh': p('إشعاع بصري مع قطع تلقائي', 'Optical radiation, with interlock'),
+}
+
+const TEXT = {
+  ar: {
+    title: 'أدوات أجهزة القياس', lead: 'حلقة 4-20 mA و Modbus RTU وترميز Ex في صفحة واحدة تعمل بدون إنترنت.', other: 'English', nav: 'الأدوات',
+    ex: {
+      title: 'ترميز Ex', input: 'الترميز كما هو مكتوب على لوحة الجهاز', examples: 'أمثلة', zones: 'الزونات', none: 'لا تُعطى زونة لهذا الترميز',
+      associated: 'جهاز مرتبط', categories: ['حماية عالية جداً', 'حماية عالية', 'حماية عادية'], levels: ['عالٍ جداً', 'عالٍ', 'عادي'],
+      G: 'غاز', D: 'غبار', M: 'مناجم',
+      kinds: { atex: 'مجموعة وفئة ATEX', group: 'المجموعة', temp: 'صنف الحرارة', tempRange: 'مدى صنف الحرارة', surface: 'أعلى حرارة سطح', epl: 'مستوى حماية المعدات EPL', protection: 'نوع الحماية', ip: 'درجة حماية الغلاف', ambient: 'حرارة المحيط' },
+      groups: { I: 'مناجم: الميثان', II: 'غازات، بدون تقسيم', IIA: 'غازات مثل البروبان', IIB: 'غازات مثل الإيثيلين', 'IIB+H2': 'غازات IIB مع الهيدروجين', IIC: 'الهيدروجين والأسيتيلين، وهي الأشد', IIIA: 'ألياف قابلة للاشتعال', IIIB: 'غبار غير موصل', IIIC: 'غبار موصل، وهو الأشد' },
+      surface: (c) => `سطح الجهاز لا يتجاوز ${c}°C`, range: (c) => `يعتمد على حرارة المحيط. أسوأ حالة ${c}°C`,
+      ip: 'مقاومة الغلاف للأجسام الصلبة والماء', ambient: 'المدى الذي تصح فيه الشهادة',
+      warnings: {
+        unknown: 'لم أتعرف على: {x}. الحروف الكبيرة والصغيرة مهمة: db نوع حماية و Db مستوى حماية للغبار.',
+        noEx: 'لا يوجد رمز Ex في النص، فلا يمكن قراءته كترميز كامل.',
+        noProtection: 'لا يوجد نوع حماية بعد Ex.',
+        associatedOnly: 'الأقواس المربعة تعني جهازاً مرتبطاً، مثل الحاجز. يُركّب خارج المنطقة الخطرة إلا إذا كان له نوع حماية آخر.',
+        associatedPart: 'الجزء بين الأقواس المربعة يصف دائرة تخرج من الجهاز، وليس مكان تركيب الجهاز نفسه.',
+        noGroup: 'مجموعة الغاز أو الغبار غير مكتوبة.', noTemperature: 'صنف الحرارة أو حرارة السطح غير مكتوبة.',
+        inferred: 'مستوى EPL غير مكتوب. أُخذ من أضعف نوع حماية في الترميز.',
+        levelNotStated: 'لا يمكن معرفة مستوى الحماية من الرموز المكتوبة. راجع الشهادة.',
+        levelConflict: 'أجزاء الترميز لا تعطي نفس المستوى. اعتُمد الأضعف. راجع الشهادة.',
+        atmosphereConflict: 'أجزاء الترميز تتكلم عن أجواء مختلفة، غاز وغبار. راجع الكتابة على اللوحة.',
+        protectionConflict: 'نوع الحماية لا يناسب مجموعة الغاز أو الغبار المكتوبة.',
+        boundary: 'الجهاز يُركّب على الحد بين زونتين. الزونات هنا للجانب الأقل حماية، والشهادة تحدد أي جزء يكون في أي جانب.',
+        mining: 'معدات المجموعة I للمناجم، ولا تُصنف بالزونات.',
+        component: 'الحرف U يعني مكوّناً غير كامل. لا يُركّب وحده.',
+        specialConditions: 'الحرف X يعني شروطاً خاصة مكتوبة في الشهادة. اقرأها قبل التركيب.',
+        oldMarking: 'EEx ترميز أوروبي قديم.',
+      },
+      note: 'للتعلم والفحص الأولي فقط. القرار يعتمد على شهادة الجهاز ودليل المصنّع ودراسة تصنيف المنطقة ومعايير IEC 60079. الزونات تخص مستوى الحماية وحده: تأكد أيضاً من المجموعة والحرارة.',
+    },
+    loop: {
+      title: 'حلقة 4-20 mA', scale: 'تحويل القيمة', budget: 'ميزانية الجهد عند 22 mA', mA: 'التيار (mA)', lrv: 'بداية المدى', urv: 'نهاية المدى', unit: 'الوحدة', pv: 'القيمة', span: 'من المدى',
+      vs: 'جهد المزود (V)', rl: 'مقاومة الحمل (Ω)', rc: 'مقاومة الكابل ذهاباً وإياباً (Ω)', vb: 'هبوط الحاجز (V)', lift: 'أقل جهد للمرسل (V)', vTx: 'الجهد عند المرسل', maxR: 'أعلى مقاومة للحمل والكابل',
+      ok: 'الجهد كافٍ', bad: 'الجهد غير كافٍ. قلل المقاومة أو ارفع جهد المزود.', state: { ok: 'ضمن مدى القياس (NE43)', under: 'تحت مدى القياس (NE43)', over: 'فوق مدى القياس (NE43)', fail: 'إشارة عطل (NE43)' }, bad_number: 'اكتب رقماً صحيحاً في كل خانة.',
+    },
+    modbus: {
+      title: 'Modbus RTU', frame: 'فحص إطار', frameIn: 'بايتات الإطار (HEX)', good: 'الإطار ينتهي بـ CRC صحيح.', add: 'لا يوجد CRC صحيح في النهاية. إذا كان الإطار بدون CRC فأضف:', full: 'الإطار مع CRC', fn: 'الدالة', exception: 'رد خطأ من الجهاز على الدالة',
+      regs: 'سجلان إلى قيمة', regsIn: 'السجلان (HEX)', order: 'الترتيب', encode: 'قيمة إلى سجلين', value: 'قيمة Float32', badHex: 'هذا ليس HEX صحيحاً.', four: 'اكتب سجلين، أي 4 بايتات.', empty: 'اكتب بايتات الإطار.',
+    },
+    foot: 'من عمل حسين فاضل العلي', site: 'النسخة على الموقع', code: 'الكود على GitHub',
+  },
+  en: {
+    title: 'Instrument field tools', lead: '4-20 mA loops, Modbus RTU and Ex markings in one page that works offline.', other: 'العربية', nav: 'Tools',
+    ex: {
+      title: 'Ex marking', input: 'The marking as printed on the nameplate', examples: 'Examples', zones: 'Zones', none: 'No zone is given for this marking',
+      associated: 'associated apparatus', categories: ['very high protection', 'high protection', 'normal protection'], levels: ['very high', 'high', 'enhanced'],
+      G: 'gas', D: 'dust', M: 'mining',
+      kinds: { atex: 'ATEX group and category', group: 'Group', temp: 'Temperature class', tempRange: 'Temperature class range', surface: 'Highest surface temperature', epl: 'Equipment protection level (EPL)', protection: 'Type of protection', ip: 'Enclosure rating', ambient: 'Ambient temperature' },
+      groups: { I: 'Mining: methane', II: 'Gases, no subdivision', IIA: 'Gases such as propane', IIB: 'Gases such as ethylene', 'IIB+H2': 'IIB gases plus hydrogen', IIC: 'Hydrogen and acetylene, the most severe', IIIA: 'Combustible flyings', IIIB: 'Non-conductive dust', IIIC: 'Conductive dust, the most severe' },
+      surface: (c) => `The surface stays at or below ${c}°C`, range: (c) => `Depends on ambient temperature. Worst case ${c}°C`,
+      ip: 'Resistance of the enclosure to solids and water', ambient: 'The range the certificate covers',
+      warnings: {
+        unknown: 'Not recognized: {x}. Capital letters matter: db is a type of protection, Db is a dust protection level.',
+        noEx: 'There is no Ex symbol, so this cannot be read as a full marking.',
+        noProtection: 'There is no type of protection after Ex.',
+        associatedOnly: 'Square brackets mean associated apparatus, such as a barrier. It is installed outside the hazardous area unless it has another type of protection.',
+        associatedPart: 'The part in square brackets describes a circuit leaving the device, not where the device itself may go.',
+        noGroup: 'The gas or dust group is missing.', noTemperature: 'The temperature class or surface temperature is missing.',
+        inferred: 'The EPL is missing. It was taken from the weakest type of protection in the marking.',
+        levelNotStated: 'The protection level cannot be known from these codes. Check the certificate.',
+        levelConflict: 'Parts of the marking give different levels. The weaker one is used. Check the certificate.',
+        atmosphereConflict: 'Parts of the marking are about different atmospheres, gas and dust. Check the plate again.',
+        protectionConflict: 'This type of protection does not fit the gas or dust group.',
+        boundary: 'The device sits on the boundary between two zones. The zones here are for the less protected side; the certificate says which part goes where.',
+        mining: 'Group I equipment is for mines and is not rated by zone.',
+        component: 'U means an incomplete component. It is not installed on its own.',
+        specialConditions: 'X means special conditions are written in the certificate. Read them before installing.',
+        oldMarking: 'EEx is an old European marking.',
+      },
+      note: 'For learning and first checks only. The decision rests on the device certificate, the manufacturer\'s instructions, the area classification study and IEC 60079. Zones cover the protection level alone: check the group and temperature as well.',
+    },
+    loop: {
+      title: '4-20 mA loop', scale: 'Scaling', budget: 'Voltage budget at 22 mA', mA: 'Current (mA)', lrv: 'Lower range value', urv: 'Upper range value', unit: 'Unit', pv: 'Value', span: 'of span',
+      vs: 'Supply (V)', rl: 'Load resistance (Ω)', rc: 'Cable resistance, both ways (Ω)', vb: 'Barrier drop (V)', lift: 'Transmitter minimum voltage (V)', vTx: 'Voltage at the transmitter', maxR: 'Largest load plus cable',
+      ok: 'Enough voltage', bad: 'Not enough voltage. Lower the resistance or raise the supply.', state: { ok: 'In the measuring range (NE43)', under: 'Below the measuring range (NE43)', over: 'Above the measuring range (NE43)', fail: 'Failure signal (NE43)' }, bad_number: 'Enter a valid number in every field.',
+    },
+    modbus: {
+      title: 'Modbus RTU', frame: 'Check a frame', frameIn: 'Frame bytes (HEX)', good: 'The frame ends with a correct CRC.', add: 'There is no correct CRC at the end. If the frame has none yet, add:', full: 'Frame with CRC', fn: 'Function', exception: 'Error reply from the device to function',
+      regs: 'Two registers to a value', regsIn: 'Registers (HEX)', order: 'Order', encode: 'A value to two registers', value: 'Float32 value', badHex: 'This is not valid hex.', four: 'Enter two registers, 4 bytes in all.', empty: 'Enter the frame bytes.',
+    },
+    foot: 'Made by Hussein Fadhel Al-Ali', site: 'Version on the website', code: 'Code on GitHub',
+  },
+}
+
+/* ===== src/app.js ===== */
+
+const $ = (id) => document.getElementById(id)
+const el = (tag, cls, ...kids) => {
+  const node = document.createElement(tag)
+  if (cls) node.className = cls
+  node.append(...kids.filter((k) => k !== undefined && k !== ''))
+  return node
+}
+const code = (text) => { const b = el('bdi', 'code', text); b.dir = 'ltr'; return b }
+/** A number with a dot or a comma, in Latin or Arabic digits. NaN when it is anything else. */
+const number = (id) => {
+  const s = $(id).value.trim().replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٫]/, '.')
+  return s === '' ? NaN : Number(s)
+}
+
+let lang = 'ar'
+let t = TEXT.ar
+
+/** Keeps "4-20 mA" and "135°C" in reading order inside Arabic text, with Unicode isolates. */
+const bidi = (text) => (lang === 'ar' ? text.replace(/[A-Za-z0-9](?:[A-Za-z0-9 .+°-]*[A-Za-z0-9])?/g, '\u2066$&\u2069') : text)
+
+/* ---------------- Ex ---------------- */
+function describe(part) {
+  const x = t.ex
+  switch (part.kind) {
+    case 'atex': {
+      if (part.category[0] === 'M') return x.M
+      const levels = part.category.match(/[123]/g).map((n) => x.categories[n - 1]).join(' / ')
+      const about = [...(part.category.match(/[GD]/g) || [])].map((a) => x[a]).join(' / ')
+      return [levels, about].filter(Boolean).join(' · ')
+    }
+    case 'group': return x.groups[part.code]
+    case 'temp': case 'surface': return x.surface(part.celsius)
+    case 'tempRange': return x.range(part.celsius)
+    case 'epl': return part.epls.map((e) => `${x[e[0]]} · ${x.levels['abc'.indexOf(e[1])]}`).join(' / ')
+    case 'protection': return PROTECTION_TEXT[part.code][lang][0]
+    default: return x[part.kind]
+  }
+}
+
+function drawEx() {
+  const out = $('ex-out')
+  out.replaceChildren()
+  for (const m of decodeEx($('ex-in').value)) {
+    const box = el('div', 'marking')
+    const list = el('dl', 'parts')
+    for (const part of m.parts) {
+      const note = part.kind === 'protection' ? PROTECTION_TEXT[part.code][lang][1] : ''
+      list.append(el('div', 'part', el('dt', '', code(part.code)), el('dd', '', el('span', 'kind', bidi(t.ex.kinds[part.kind]) + (part.associated ? ` · ${t.ex.associated}` : '')), el('span', 'what', bidi(describe(part))), note ? el('span', 'note', note) : '')))
+    }
+    if (m.parts.length) box.append(list)
+    const row = el('p', 'zones', el('span', 'zones-label', m.zones.length ? t.ex.zones : t.ex.none))
+    const asked = new Set(m.parts.filter((p) => p.kind === 'group').map((p) => GROUPS[p.code]))
+    for (const a of ['G', 'D']) if (m.zones.length && (asked.has(a) || m.zones.some((z) => ZONES[a].includes(z)))) for (const z of ZONES[a]) {
+      const yes = m.zones.includes(z)
+      const chip = el('span', yes ? 'zone yes' : 'zone no', yes ? '✓ ' : '✕ ', z)
+      chip.dir = 'ltr'
+      row.append(chip)
+    }
+    box.append(row)
+    if (m.warnings.length) box.append(el('ul', 'warnings', ...m.warnings.map((w) => {
+      const [before, after] = t.ex.warnings[w].split('{x}').map(bidi)
+      return after === undefined ? el('li', '', before) : el('li', '', before, code(m.unknown.join(' ')), after)
+    })))
+    out.append(box)
+  }
+}
+
+/* ---------------- 4-20 mA ---------------- */
+function drawLoop() {
+  const mA = number('l-ma')
+  const lrv = number('l-lrv')
+  const urv = number('l-urv')
+  const good = [mA, lrv, urv].every(Number.isFinite)
+  const { pv, pct } = scale(mA, lrv, urv)
+  $('l-pv').textContent = good ? `${+pv.toFixed(3)} ${$('l-unit').value}` : '…'
+  $('l-pct').textContent = good ? `${pct.toFixed(1)}%` : ''
+  $('l-bar').style.inlineSize = good ? `${Math.max(0, Math.min(100, pct))}%` : '0'
+  const state = good ? ne43(mA) : 'fail'
+  $('l-state').textContent = good ? bidi(t.loop.state[state]) : t.loop.bad_number
+  $('l-state').className = `state ${state === 'ok' ? 'good' : 'bad'}`
+
+  const v = Object.fromEntries(['vs', 'rl', 'rc', 'vb', 'lift'].map((k) => [k, number(`l-${k}`)]))
+  const valid = Object.values(v).every(Number.isFinite)
+  const b = loopBudget(v)
+  $('l-vtx').textContent = valid ? `${b.vTx.toFixed(2)} V` : '…'
+  $('l-maxr').textContent = valid ? `${Math.floor(b.maxR)} Ω` : '…'
+  $('l-ok').textContent = valid ? (b.ok ? t.loop.ok : t.loop.bad) : t.loop.bad_number
+  $('l-ok').className = `state ${valid && b.ok ? 'good' : 'bad'}`
+}
+
+/* ---------------- Modbus ---------------- */
+function drawModbus() {
+  const x = t.modbus
+  const bytes = parseHex($('m-frame').value)
+  const ends = !!bytes && checkCrc(bytes)
+  const full = !bytes || !bytes.length ? null : ends ? bytes : appendCrc(bytes)
+  const say = $('m-say')
+  say.className = `state ${ends ? 'good' : bytes?.length ? '' : 'bad'}`
+  say.replaceChildren(!bytes ? bidi(x.badHex) : !bytes.length ? x.empty : bidi(ends ? x.good : x.add), ...(full && !ends ? [' ', code(full.slice(-2).map(hex2).join(' '))] : []))
+  $('m-full').textContent = full ? full.map(hex2).join(' ') : '…'
+  const fn = full && full.length > 3 ? full[1] : undefined
+  $('m-fn').textContent = fn === undefined ? '…' : fn & 0x80 ? `${x.exception} ${fn & 0x7f}` : `${fn} ${FUNCTIONS[fn] || ''}`
+
+  const regs = parseHex($('m-regs').value)
+  const rows = decodeRegisters(regs)
+  $('m-regs-say').textContent = !regs ? bidi(x.badHex) : rows ? '' : x.four
+  $('m-rows').replaceChildren(...(rows || []).map((r) => el('tr', '', el('th', '', r.order), el('td', '', String(+r.float32.toPrecision(7))), el('td', '', String(r.int32)), el('td', '', String(r.uint32)))))
+
+  const value = number('m-value')
+  $('m-enc').replaceChildren(...(Number.isFinite(value) ? encodeFloat32(value) : []).map((r) => el('tr', '', el('th', '', r.order), el('td', '', r.registers))))
+}
+
+/* ---------------- page ---------------- */
+function setLanguage(next) {
+  lang = next
+  t = TEXT[lang]
+  document.documentElement.lang = lang
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+  document.title = t.title
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = bidi(node.dataset.t.split('.').reduce((o, k) => o[k], t))
+  $('nav').setAttribute('aria-label', t.nav)
+  $('lang').lang = lang === 'ar' ? 'en' : 'ar'
+  $('site').href = `https://husseinfadhel.com/${lang}/workshop`
+  drawEx(); drawLoop(); drawModbus()
+}
+
+for (const b of document.querySelectorAll('[data-ex]')) b.onclick = () => { $('ex-in').value = b.dataset.ex; drawEx() }
+$('ex-in').oninput = drawEx
+$('loop').oninput = drawLoop
+$('modbus').oninput = drawModbus
+$('lang').onclick = () => {
+  setLanguage(lang === 'ar' ? 'en' : 'ar')
+  try { history.replaceState(null, '', `?lang=${lang}${location.hash}`) } catch { /* some browsers refuse this for a page opened from a folder */ }
+}
+setLanguage(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ar')
+})()
+</script>
+</body>
+</html>
